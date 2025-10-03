@@ -1,0 +1,69 @@
+# TP5 – Cryptographie Avancée (Side-Channel: SPA & CPA)
+
+**Auteur :** Taha ZOUGGARI  
+**Majeur :** EPCS  
+**Email :** taha.zouggari@ecole.ensicaen.fr  
+
+---
+
+## Description du projet
+
+**TP5** dédié aux **attaques par canaux auxiliaires** :
+- **SPA** (Simple Power Analysis) sur la multiplication scalaire **secp256k1** (challenge *Double and Broken*).
+- **CPA** (Correlation Power Analysis) sur **AES-128** (1er tour).
+
+Objectifs du jour :
+1) explorer/visualiser des traces électriques,  
+2) extraire des **bits de la clé privée** à partir de motifs *double/add*,  
+3) lancer une **CPA** avec modèle de fuite **Hamming Weight** et corrélation de Pearson,  
+4) consolider un petit outillage NumPy minimal.
+
+---
+
+## Partie 1 — SPA sur ECC (secp256k1, *Double and Broken*)
+
+- **Dataset** : ~50 multiplications (même secret), fichiers `collected_data_*.txt`.
+- **Méthode** (vue simple) :
+  1. Moyenne/filtrage léger des traces.
+  2. Détection des **frontières d’opérations** par dérivée + seuillage.
+  3. Classification **double** vs **add** (patrons temporels).
+  4. Reconstruction des **bits MSB→LSB** du scalaire.
+  5. Vérification : recalcul du **point public** et cohérence entre traces.
+- **Résultats obtenus aujourd’hui** (extraits logs) :
+ 
+ Traces shape: (50, 359)
+[] Nombre de frontières détectées: 26
+=== RÉSULTAT BRUT ===
+Bits devinés (MSB->LSB): 1101100000000
+Nombre de bits: 13
+Clé privée (d) decimal: 6912
+Clé privée (d) hex: 0x1b00
+Derived pubkey (x,y): ... (ok)
+[!!!] FLAG trouvé: crypto{Sid3_ch4nn3ls_c4n_br34k_s3cur3_curv3s}
+
+
+
+---
+
+## Partie 2 — CPA sur AES-128 (1er tour)
+
+- **Dataset** : `traces.npy` (forme `(n_traces, n_samples)`), `plaintext.npy` (octets).
+- **Modèle de fuite** : **HW(SBox(P[i] ⊕ K[i]))** pour chaque octet `i`.
+- **Méthode** :
+1. Pour chaque octet de clé et chaque hypothèse 0..255, calcul de la **corrélation** entre la fuite théorique et chaque échantillon.
+2. Sélection de la **corrélation maximale** → meilleur candidat pour l’octet.
+3. (Optionnel) Visualisation des **pics de corrélation**.
+- **Sorties typiques** :
+- Top-k hypothèses par octet avec score de corrélation,
+- Clé partielle/complète si le SNR est suffisant.
+---
+
+## Installation / Environnement
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+pip install numpy
+# optionnel (plots/corrélation pratique)
+pip install matplotlib scipy
